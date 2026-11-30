@@ -1,0 +1,9 @@
+[Plugin]
+Loader=python3
+Module=copyimage
+IAge=2
+Name=Copy image only
+Description=Copy (Ctrl+C, right-click > Copy) puts only the image on the clipboard, not its path as text.
+Authors=Vivek Kumar
+Copyright=Vivek Kumar
+Website=
