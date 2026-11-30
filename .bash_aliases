@@ -221,6 +221,20 @@ define() {
   fi
 }
 
+# Calculator: `= 2 * 3`, `= 5.125 in to mm`; bare `=` opens interactive qalc.
+# Reads the raw command line from history so * and ? are never globbed and no quotes are needed.
+# Parentheses still need quotes (`= '(3+4)*2'`): bash rejects them before `=` even runs.
+=() {
+  local expr
+  expr=$(HISTTIMEFORMAT= history 1 | sed -E 's/^ *[0-9]+\*? *//')
+  if [[ $expr == =* && $expr != *[\|\;\&\'\"]* ]]; then
+    expr=${expr#=}
+  else
+    expr="$*"   # quoted by hand, part of a pipeline/list, or not run straight from the prompt
+  fi
+  if [[ -z ${expr// } ]]; then qalc; else qalc -t "$expr"; fi
+}
+
 # svi() {
 #   set -o vi
 #   export EDITOR=vim
