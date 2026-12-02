@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Engine, Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { TurnEnd } from '../types'
 
@@ -14,37 +14,24 @@ const CYCLE_HINT = /\(shift\+tab to cycle\)(\s*·\s*)?/
 const COLORS: Record<string, string> = { NORMAL: 'blue', INSERT: 'green' }
 const colorFor = (mode: string) => COLORS[mode] ?? (mode.startsWith('VISUAL') ? '#ff4499' : 'white')
 
-// DECSCUSR: steady block for NORMAL/VISUAL, steady bar for INSERT.
-const cursorFor = (mode: string) => (mode === 'INSERT' ? '\x1b[6 q' : '\x1b[2 q')
+// Steady block for NORMAL/VISUAL, steady bar for INSERT, as tmux cursor-style values.
+const cursorFor = (mode: string) => (mode === 'INSERT' ? 'bar' : 'block')
 
-// Walk up from the helper shell to the first ancestor with a real tty: the terminal
-// Claude Code is drawing on. Same approach as ~/.claude/statusline.sh.
-const FIND_TTY = `pid=$PPID
-while [ "\${pid:-1}" -gt 1 ]; do
-  t=$(ps -o tty= -p "$pid" | tr -d ' ')
-  [ -n "$t" ] && [ "$t" != "?" ] && { echo "/dev/$t"; exit 0; }
-  pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
-done
-exit 1`
+// Claude Code 2.1.334+ refuses $.fs.write to its own tty ("it names this process"), so the
+// DECSCUSR write can't go out. Every session runs in tmux instead, so set the pane's
+// cursor-style option, which tmux applies while the pane's app hasn't picked a shape itself.
+const SET_STYLE = '[ -n "$TMUX_PANE" ] && exec tmux set -p -t "$TMUX_PANE" cursor-style "$1"'
 
-let tty: Promise<string | null> | null = null
 let lastMode = ''
 
-// Only a found tty is cached, and lastMode only records a write that landed: a failed lookup or
-// write used to stick for the whole session, leaving the cursor frozen in one shape.
-async function setCursor($: Engine, mode: string) {
+// lastMode only records a set that landed, so a failure retries on the next mode change.
+async function setCursor($: EngineInterface, mode: string) {
   if (mode === lastMode) return
   lastMode = mode
-  tty ??= $.process
-    .run(['sh', '-c', FIND_TTY])
-    .then(r => (r.exitCode === 0 && r.stdout.trim()) || null)
-    .catch(() => null)
-  const path = await tty
-  const ok = path != null && (await $.fs.write(path, cursorFor(mode)).then(() => true, () => false))
-  if (!ok) {
-    tty = null
-    if (lastMode === mode) lastMode = ''
-  }
+  const ok = await $.process
+    .run(['sh', '-c', SET_STYLE, 'sh', cursorFor(mode)])
+    .then(r => r.exitCode === 0, () => false)
+  if (!ok && lastMode === mode) lastMode = ''
 }
 
 // Matches the engine's own formatting: 3s, 1m 4s, 1h 2m 3s.

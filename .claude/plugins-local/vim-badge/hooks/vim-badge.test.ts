@@ -3,13 +3,15 @@ import { expect, test } from 'claude-code/testing'
 const HINT = { plugin: 'vim-badge', component: 'PromptHint' } as const
 const props = (hint: string) => ({ isDraft: false, isWorking: false, hint })
 
+const ok = { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false }
+const styleOf = (argv: readonly string[]) => (argv[0] === 'sh' ? argv[4] : undefined)
+
 test('badges the mode, drops the cycle hint, and sets the cursor once per change', async ($, on) => {
-  const writes: { path: string; text: string }[] = []
-  on('process.run', () => ({ value: { exitCode: 0, stdout: '/dev/pts/9\n', stderr: '' } }))
-  on('fs.write', (_$, e) => { writes.push({ ...e }); return { value: undefined } })
+  const styles: (string | undefined)[] = []
+  on('process.run', (_$, e) => { styles.push(styleOf(e.argv)); return { value: ok } })
 
   for (const surface of ['terminal', 'desktop'] as const) {
-    writes.length = 0
+    styles.length = 0
     const ui = await $.ui.mount({ ...HINT, surface, props: props('-- INSERT -- (shift+tab to cycle) · ← for agents') })
     expect((await ui.find({ text: 'INSERT' }))).toBeDefined()
     expect((await ui.find({ text: '← for agents' }))).toBeDefined()
@@ -22,32 +24,24 @@ test('badges the mode, drops the cycle hint, and sets the cursor once per change
     await ui.unmount()
 
     // Module state carries across surfaces, so only the terminal pass starts from scratch.
-    if (surface === 'terminal') {
-      expect(writes).toEqual([
-        { path: '/dev/pts/9', text: '\x1b[6 q' },
-        { path: '/dev/pts/9', text: '\x1b[2 q' },
-      ])
-    }
+    if (surface === 'terminal') expect(styles).toEqual(['bar', 'block'])
   }
 })
 
-test('retries the tty lookup and the write after a failure instead of going quiet', async ($, on) => {
-  const writes: string[] = []
-  let lookups = 0
-  on('process.run', () => {
-    lookups++
-    return { value: lookups === 1 ? { exitCode: 1, stdout: '', stderr: '' } : { exitCode: 0, stdout: '/dev/pts/9\n', stderr: '' } }
+test('retries the cursor after a failed set instead of going quiet', async ($, on) => {
+  const styles: (string | undefined)[] = []
+  on('process.run', (_$, e) => {
+    styles.push(styleOf(e.argv))
+    return { value: styles.length === 1 ? { ...ok, exitCode: 1 } : ok }
   })
-  on('fs.write', (_$, e) => { writes.push(e.text); return { value: undefined } })
 
   const ui = await $.ui.mount({ ...HINT, surface: 'terminal', props: props('-- INSERT -- (shift+tab to cycle)') })
-  await ui.redraw(props('(shift+tab to cycle)'))
   await ui.redraw(props('-- INSERT -- (shift+tab to cycle)'))
+  await ui.redraw(props('(shift+tab to cycle)'))
   await ui.unmount()
 
-  // First lookup fails, so INSERT isn't written; the next mode change looks again and lands.
-  expect(lookups).toBe(2)
-  expect(writes).toEqual(['\x1b[2 q', '\x1b[6 q'])
+  // The first INSERT set fails, so the same mode tries again on the next draw.
+  expect(styles).toEqual(['bar', 'bar', 'block'])
 })
 
 test('draws the end-of-turn line: orange flower, omp-teal text', async $ => {
