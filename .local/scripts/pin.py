@@ -137,6 +137,8 @@ def open_target(target):
         cmd = [os.path.join(HOME, ".local/bin/retext-vim"), "--preview", unquote(urlparse(target).path)]
     elif target.startswith("file://"):
         cmd = ["xdg-open", unquote(urlparse(target).path)]
+    elif target.startswith("https://") and urlparse(target).hostname.endswith(".slack.com"):
+        cmd = [os.path.join(HOME, ".local/bin/slack-open"), target]
     else:
         cmd = ["xdg-open", target]
     subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
