@@ -153,6 +153,9 @@ if command -v oh-my-posh &> /dev/null; then
   eval "$(oh-my-posh init bash --config ~/.think.omp.json)"
 fi
 
+# Reset the cursor shape .inputrc's vi mode set, so tmux's pane cursor-style (vim-badge) applies.
+PS0+='\e[0 q'
+
 # Load nvm startup scripts manually
 loadnvm() {
   unset -f nvm node npm
