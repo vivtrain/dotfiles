@@ -65,7 +65,7 @@ function md {
         return 1
     fi
 
-    (retext --preview "`realpath $1`" &>/dev/null &) 2>/dev/null
+    (retext-vim --preview "`realpath $1`" &>/dev/null &) 2>/dev/null
 }
 # basename of a file
 function bn {

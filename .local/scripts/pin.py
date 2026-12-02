@@ -133,6 +133,8 @@ def open_target(target):
         cmd = [os.path.join(HOME, ".config/kitty/copy-text.sh"), target]
     elif target.startswith(TMUX):
         cmd = [os.path.join(HOME, ".claude/skills/relay/goto-pane.sh"), target]
+    elif target.startswith("file://") and target.lower().endswith((".md", ".markdown")):
+        cmd = [os.path.join(HOME, ".local/bin/retext-vim"), "--preview", unquote(urlparse(target).path)]
     elif target.startswith("file://"):
         cmd = ["xdg-open", unquote(urlparse(target).path)]
     else:
