@@ -14,7 +14,7 @@ This session becomes the tracker for one repo, in one of two modes:
 | ✔ done when | `reviewDecision == APPROVED` | Vivek approved or commented on the current head and isn't re-requested |
 | ✘ `fail` when | changes requested (decision or any human review) | Vivek's latest review requested changes |
 | `~` `wip` when | a merge-check agent owns it | a review agent owns it |
-| Spawns | merge checks (`pr<N>-merge`) | reviews (`pr<N>-review`) |
+| Spawns | merge checks | reviews |
 | Item removed when | merged (section 4a) | merged or closed (section 4b) |
 | Watcher | `pr_watch.sh <repo>` | `pr_watch.sh --reviews <repo>` |
 
@@ -149,8 +149,9 @@ On "spawn a claude to do a merge check on N" (PR tracker) or "spawn a claude to 
 4. Find your own peer name and pane: the `(you)` row of `~/.claude/skills/relay/agents.py`.
 5. Spawn the agent:
    ```bash
-   ~/.claude/skills/spawn-claude/spawn-claude.sh -d <worktree or canon dir> -n pr<N>-merge -- "<prompt>"   # or -n pr<N>-review
+   ~/.claude/skills/spawn-claude/spawn-claude.sh -d <worktree or canon dir> -n <N> -- "<prompt>"
    ```
+   Spawn with just the PR number as the window name. Don't pick the descriptive name yourself: both templates tell the spawned agent to rename its window to `<N>-<few-words>` (e.g. `412-led-flicker`, under 20 characters) once it has read the PR. This is only the window name; the review worktree and branch stay `pr<N>-review`.
    The prompt is the merge-check or review template in [prompts.md](prompts.md), filled in. Tell Vivek in one line, linking the new pane per the global CLAUDE.md agent rules.
 
    Keep the review template's shape: the spawned agent delegates the review and the tests to background subagents, writes the briefing itself as its first message and ends its turn, then sends one short review when the subagents return. Vivek reads the briefing while the review runs, and talks to the agent meanwhile. Put PR-specific questions in the `<checks>` slot (at most 3, about what the PR changes), never in the briefing, and don't add sections to either message.

@@ -17,7 +17,7 @@ Check the PR is still open before spawning.
 ## Merge check (Vivek's own approved PR)
 
 > Merge check for <repo> PR #<N> (<title>, branch <branch>). It is approved, and I want to merge it
-> soon. First, briefly explain its purpose, strategy and implementation so I can re-familiarize.
+> soon. First, read the PR, rename your tmux window (tmux rename-window -t "$TMUX_PANE" NAME) to the PR number, a hyphen and a few lowercase hyphenated words on what the PR is about, under 20 characters in all, like <N>-led-flicker, then briefly explain its purpose, strategy and implementation so I can re-familiarize.
 > Then check whether it is behind main, and whether it has textual or semantic conflicts with what
 > has landed on main since it branched. If it needs a rebase, rebase the feature branch onto main
 > and push with --force-with-lease. That is the only push allowed: never push or merge main, and
@@ -36,7 +36,7 @@ worktree already existed: leave it; the tracker removes it after merge."
 
 ## Review (a coworker's PR where Vivek's review is requested; review tracker)
 
-Spawn with `-d <canon dir> -n pr<N>-review`. Fill `<Name>/<login>` from the coworker list.
+Spawn with `-d <canon dir> -n <N>`; the agent renames the window itself. Fill `<Name>/<login>` from the coworker list.
 
 > Review <repo> PR #<N> (<title>, by <Name>/<login>, branch <branch>). My review is requested.
 > Assume I have not followed this work and know nothing about the PR beyond its title. You are my
@@ -49,7 +49,7 @@ Spawn with `-d <canon dir> -n pr<N>-review`. Fill `<Name>/<login>` from the cowo
 > on them: (a) the repo's reviewer agent per my global CLAUDE.md (code-change-reviewer by default),
 > passing it the PR description as the original request; (b) a general-purpose agent that runs the
 > affected tests (<test tools>) in the worktree and reports pass/fail counts and any failure.<checks>
-> Step 3: read the PR description and diff yourself and send me a BRIEFING, under 200 words. This
+> Step 3: read the PR description and diff yourself, rename your tmux window (tmux rename-window -t "$TMUX_PANE" NAME) to the PR number, a hyphen and a few lowercase hyphenated words on what the PR is about, under 20 characters in all, like <N>-led-flicker, and send me a BRIEFING, under 200 words. This
 > is your first chat text after the worktree exists; write nothing else before it. Exactly this
 > shape: "TL;DR:" one plain sentence on what the PR does. "Why:" 2-3 bullets on the problem it
 > solves and who feels it. "How:" 3-5 bullets, one per architectural decision (not per file), each
