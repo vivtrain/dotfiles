@@ -235,6 +235,30 @@ define() {
   if [[ -z ${expr// } ]]; then qalc; else qalc -t "$expr"; fi
 }
 
+# fan [0-7|auto|full|disengaged]: set the ThinkPad fan level (thinkpad_acpi fan_control=1).
+# No arg prints status. full = full-speed; disengaged = unregulated max, use with care.
+fan() {
+  local f=/proc/acpi/ibm/fan
+  if [[ -n $1 ]]; then
+    local lvl=$1
+    [[ $lvl == full || $lvl == max ]] && lvl=full-speed
+    if [[ ! $lvl =~ ^([0-7]|auto|full-speed|disengaged)$ ]]; then
+      echo "usage: fan [0-7|auto|full|disengaged]" >&2; return 1
+    fi
+    echo "level $lvl" | sudo tee "$f" >/dev/null || return
+    sleep 0.3
+  fi
+  # level is 0-7 (or auto/full-speed/disengaged); pwm1 is the same duty on a 0-255 scale.
+  local h level pwm rpm=()
+  for h in /sys/class/hwmon/hwmon*; do [[ $(<"$h/name") == thinkpad ]] && break; done
+  level=$(awk '/^level:/ {print $2}' "$f")
+  pwm=$(<"$h/pwm1")
+  for f in "$h"/fan*_input; do rpm+=("$(<"$f")"); done
+  [[ $level =~ ^[0-7]$ ]] && level+=/7
+  printf 'level %s  (%d%% duty, pwm %d/255)\n' "$level" $(( (pwm * 100 + 127) / 255 )) "$pwm"
+  printf 'fans  %s rpm\n' "${rpm[*]}" | sed 's/ \([0-9]\)/, \1/2g'
+}
+
 # svi() {
 #   set -o vi
 #   export EDITOR=vim
