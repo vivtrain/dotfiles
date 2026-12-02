@@ -136,7 +136,9 @@ def open_target(target):
     elif target.startswith("file://") and target.lower().endswith((".md", ".markdown")):
         cmd = [os.path.join(HOME, ".local/bin/retext-vim"), "--preview", unquote(urlparse(target).path)]
     elif target.startswith("file://"):
-        cmd = ["xdg-open", unquote(urlparse(target).path)]
+        # A #fragment only survives as a URI: xdg-open passes file://...#x through to the
+        # browser, but a bare path has nowhere to carry it.
+        cmd = ["xdg-open", target if urlparse(target).fragment else unquote(urlparse(target).path)]
     elif target.startswith("https://") and urlparse(target).hostname.endswith(".slack.com"):
         cmd = [os.path.join(HOME, ".local/bin/slack-open"), target]
     else:
