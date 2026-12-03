@@ -20,7 +20,7 @@ class Theme:
     accent: tmux colour of the popup border and title pill."""
 
     def __init__(self, sel_rgb, text, accent):
-        self.sel = f"\033[48;2;{sel_rgb};97m"
+        self.sel, self.sel_rgb = f"\033[48;2;{sel_rgb};97m", sel_rgb
         self.cap_l, self.cap_r = f"\033[38;2;{sel_rgb}m\ue0b6", f"\033[0;38;2;{sel_rgb}m\ue0b4\033[0m"
         self.text, self.accent = text, accent
 
@@ -45,22 +45,27 @@ def clip(text, width):
 class Row:
     """One line: `text` (drawn blue; a link when `href`), `extra` (dim, after it), `mark`
     (one glyph before it, in SGR colour `mark_color`), `id` (keeps the selection on this row
-    when the list changes; defaults to the text)."""
+    when the list changes; defaults to the text), `badge` (short text in a pill after the text,
+    background `badge_rgb` "r;g;b", text `badge_fg` "r;g;b")."""
 
-    def __init__(self, text, href=None, extra="", mark="", mark_color="39", id=None):
+    def __init__(self, text, href=None, extra="", mark="", mark_color="39", id=None,
+                 badge="", badge_rgb="88;91;112", badge_fg="255;255;255"):
         self.text, self.href, self.extra = text, href, extra
         self.mark, self.mark_color = mark, mark_color
         self.id = text if id is None else id
+        self.badge, self.badge_rgb, self.badge_fg = badge, badge_rgb, badge_fg
 
     def width(self):
-        return ROW_PAD + len(self.text) + (len(self.extra) + 2 if self.extra else 0)
+        # ROW_PAD holds a one-glyph mark; a longer one (e.g. indented) widens the row.
+        return (ROW_PAD + max(len(self.mark), 1) - 1 + len(self.text) + (len(self.extra) + 2 if self.extra else 0)
+                + badge_width(self))
 
 
 # The launcher already has the rows (it sized the popup by them): it hands them to the popup in
 # FLOATLIST_ROWS so the first frame draws at once, without the frontend's queries. Plain separators,
 # not JSON: importing json costs more than the whole first frame.
 _FS, _RS = "\x1f", "\x1e"
-_FIELDS = ("text", "href", "extra", "mark", "mark_color", "id")
+_FIELDS = ("text", "href", "extra", "mark", "mark_color", "id", "badge", "badge_rgb", "badge_fg")
 
 
 def rows_to_env(rows):
@@ -73,9 +78,24 @@ def rows_from_env():
         return None
     rows = []
     for rec in raw.split(_RS) if raw else []:
-        text, href, extra, mark, mark_color, rid = (rec.split(_FS) + [""] * 6)[:6]
-        rows.append(Row(text, href=href or None, extra=extra, mark=mark, mark_color=mark_color or "39", id=rid))
+        text, href, extra, mark, mark_color, rid, badge, brgb, bfg = (rec.split(_FS) + [""] * 9)[:9]
+        rows.append(Row(text, href=href or None, extra=extra, mark=mark, mark_color=mark_color or "39", id=rid,
+                        badge=badge, badge_rgb=brgb or "88;91;112", badge_fg=bfg or "255;255;255"))
     return rows
+
+
+def badge_width(r):
+    return len(r.badge) + 3 if r.badge else 0  # space, caps
+
+
+def badge(r, t=None):
+    """r.badge as a pill (with a space before it). On the selected row pass the theme: the caps then
+    sit on the selection's background and its style comes back after."""
+    if not r.badge:
+        return ""
+    c, bg = r.badge_rgb, (f"48;2;{t.sel_rgb}" if t else "49")
+    return (f" \033[38;2;{c}m\ue0b6\033[48;2;{c};38;2;{r.badge_fg}m{r.badge}"
+            f"\033[{bg};38;2;{c}m\ue0b4\033[0m{t.sel if t else ''}")
 
 
 def render(rows, sel, top, line, empty, t, cols, lines):
@@ -89,16 +109,16 @@ def render(rows, sel, top, line, empty, t, cols, lines):
         r = rows[i]
         # - 1: the selection pill's right cap sits after ROW_PAD's trailing space; without it a
         # clipped row's pill wraps onto the next line.
-        room = cols - ROW_PAD - 1 - (len(r.extra) + 2 if r.extra else 0)
+        room = cols - ROW_PAD - 1 - (max(len(r.mark), 1) - 1) - (len(r.extra) + 2 if r.extra else 0) - badge_width(r)
         text = clip(r.text, max(room, 8))
         mark = f"\033[{r.mark_color}m{r.mark or ' '}"
         if i == sel:  # a pill around number, mark, text and extra
             extra = f"  \033[2m{r.extra}\033[22m" if r.extra else ""
             # t.sel again after the mark: its colour must not end the pill's background
-            out.append(f" {t.cap_l}{t.sel}{i + 1:>2} {mark}\033[22m{t.sel} {osc8(r.href, text)}{extra} {t.cap_r}\r\n")
+            out.append(f" {t.cap_l}{t.sel}{i + 1:>2} {mark}\033[22m{t.sel} {osc8(r.href, text)}{badge(r, t)}{extra} {t.cap_r}\r\n")
         else:
             extra = f"  \033[2m{r.extra}\033[0m" if r.extra else ""
-            out.append(f"  \033[2m{i + 1:>2}\033[0m {mark}\033[0m \033[{t.text}m{osc8(r.href, text)}\033[0m{extra}\r\n")
+            out.append(f"  \033[2m{i + 1:>2}\033[0m {mark}\033[0m \033[{t.text}m{osc8(r.href, text)}\033[0m{badge(r)}{extra}\r\n")
     out.append(f"\033[{lines};1H\033[2K\033[2m{clip(line, cols)}\033[0m")
     return "".join(out)
 
@@ -257,6 +277,14 @@ class FloatList:
             os._exit(0)
 
 
+def popup_size(rows, footer, pw, ph):
+    """(width, height) of a popup for `rows` over a pw x ph pane, border included: + 2 border
+    columns and 2 spare; blank + rows + blank + footer + 2 border rows. At most the pane less a
+    margin, never below 40 x 7. The popup's own terminal is 2 less each way."""
+    widest = max([r.width() for r in rows] + [len(footer) + 1, 20])
+    return min(widest + 4, max(pw - 4, 40)), min(max(len(rows), 1) + 3 + 2, max(ph - 2, 7))
+
+
 def open_popup(client, command, rows, footer, title, pane=None, anchor="pane", theme=BLUE,
                select_id=None, empty="  nothing here", keys=""):
     """Open `command` in a tmux popup on `client`, sized to `rows` (Row list) and the footer.
@@ -266,7 +294,6 @@ def open_popup(client, command, rows, footer, title, pane=None, anchor="pane", t
 
     def tmux(*a):
         return subprocess.run(["tmux", *a], capture_output=True, text=True).stdout.strip()
-    widest = max([r.width() for r in rows] + [len(footer) + 1, 20])
     try:
         if anchor == "pane":
             pl, pt, pw, ph = (int(x) for x in tmux("display-message", "-p", "-t", pane,
@@ -277,10 +304,7 @@ def open_popup(client, command, rows, footer, title, pane=None, anchor="pane", t
             pl = pt = 0
     except ValueError:
         pl, pt, pw, ph = 0, 0, 120, 40
-    # + 2 border columns and 2 spare; blank + rows + blank + footer + 2 border rows. At most the
-    # pane less a margin, never below 40 x 7.
-    w = min(widest + 4, max(pw - 4, 40))
-    h = min(max(len(rows), 1) + 3 + 2, max(ph - 2, 7))
+    w, h = popup_size(rows, footer, pw, ph)
     if anchor == "pane":
         # Centred. tmux takes -y as the popup's bottom row (as P, "bottom left of the pane"
         # shows), so add h to the top row.
