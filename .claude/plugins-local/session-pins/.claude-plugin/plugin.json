@@ -1,0 +1,5 @@
+{
+  "name": "session-pins",
+  "version": "0.1.0",
+  "description": "A tool for Claude to edit the session's pins (~/.local/bin/pin), drawn in the transcript as one line"
+}
