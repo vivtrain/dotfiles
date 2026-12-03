@@ -184,7 +184,13 @@ if command -v tmux &> /dev/null && [ -z "$TMUX" ]; then
 elif command -v tmux &> /dev/null && [ -z `tmux show-environment WELCOMED 2> /dev/null` ]; then
   welcome
   tmux set-environment WELCOMED 1
+  welcomed_now=1
 fi
+
+# oh-my-posh drops the blank line before a session's first prompt, and every new shell
+# (split, new window, `source ~/.bashrc`) starts a session. Print it so they match the rest.
+[[ -z $welcomed_now ]] && echo
+unset welcomed_now
 
 # Make python venv
 function mkvenv {
