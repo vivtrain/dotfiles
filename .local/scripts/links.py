@@ -43,20 +43,22 @@ def plain(text):
 
 
 def scan_text(text):
-    """-> [(target, label, id)] in screen order. Consecutive pieces of one link (a label the
-    terminal wrapped, re-opened on the next row with the same id) are joined."""
+    """-> [(target, label, id)] in screen order. Pieces of one link (a label the terminal
+    wrapped, re-opened on the next row with the same id) are joined; the same link printed
+    again further down is a separate entry (collect() drops it as a repeat)."""
     out = []  # [target, label, id]
 
     def bare(chunk):
         for u in BARE_URL.finditer(plain(chunk)):
             out.append([u.group(0).rstrip(".,;:!?)]}"), "", ""])
 
-    pos, cur = 0, None  # cur: (id, uri) of the link open at pos, if any
+    pos, cur = 0, None  # cur: (id, uri, wrapped) of the link open at pos, if any
+    closed = None  # where the last link closed
     for m in OSC8.finditer(text):
         chunk = text[pos:m.start()]
         if cur:
-            lid, uri = cur
-            if out and lid and out[-1][0] == uri and out[-1][2] == lid:
+            lid, uri, wrapped = cur
+            if wrapped and out and lid and out[-1][0] == uri and out[-1][2] == lid:
                 out[-1][1] += " " + plain(chunk)
             else:
                 out.append([uri, plain(chunk), lid])
@@ -68,7 +70,12 @@ def scan_text(text):
             # of the label as plain text, so the label is cut short. Say so rather than guess.
             out[-1][1] = out[-1][1].rstrip() + "…"
         lid = next((p[3:] for p in params.split(":") if p.startswith("id=")), "")
-        cur = (lid, uri) if uri else None
+        if uri:
+            # A continuation follows the last piece across one row break, with only padding between.
+            gap = plain(text[closed:m.start()]) if closed is not None else "x"
+            cur = (lid, uri, not gap.strip() and gap.count("\n") <= 1)
+        else:
+            cur, closed = None, m.end()
         pos = m.end()
     bare(text[pos:])
     return [(t, " ".join(label.split()), lid) for t, label, lid in out]
