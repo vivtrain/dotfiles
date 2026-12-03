@@ -120,7 +120,7 @@ function pick(items: Item[], indices: number[]) {
   return { ok: good.map(n => n - 1), bad }
 }
 
-type Action = { action: string; items?: string[]; indices?: number[]; to?: number; under?: number; all?: boolean }
+type Action = { action: string; items?: string[]; indices?: number[]; to?: number; under?: number; all?: boolean; summary?: string }
 
 // 1-based insert position -> 0-based, clamped; anything not a number appends.
 const slot = (to: number | undefined, len: number) =>
@@ -261,6 +261,38 @@ async function apply($: Engine, a: Action): Promise<{ text: string; isError?: bo
   return { text: note + render(parse(serialize(next)), await hidden()) }
 }
 
+const isTodoTool = (tool: string) => tool === 'mcp__statusline-todo__todo' || tool === 'todo'
+
+// The transcript line: Claude's own summary when it gave one, else the action and its targets.
+function line(a: Action): string {
+  const own = a.summary?.replace(/\s+/g, ' ').trim()
+  return own ? `todo: ${clip(own, 100)}` : `todo · ${summarize(a)}`
+}
+
+// The action and what it acted on.
+function summarize(a: Action): string {
+  const nums = (a.indices ?? []).join(', ')
+  const texts = (a.items ?? []).map(t => t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))
+  const quoted = texts.length === 1 ? `"${clip(texts[0]!, 50)}"` : `${texts.length} items`
+  switch (a.action) {
+    case 'add':
+      return `add ${quoted}${a.under !== undefined ? ` under ${a.under}` : a.to !== undefined ? ` at ${a.to}` : ''}`
+    case 'edit':
+      return texts.length === 1 ? `edit ${nums}: ${quoted}` : `edit ${nums}`
+    case 'move':
+      return `move ${nums} ${a.under !== undefined ? `under ${a.under}` : `to ${a.to}`}`
+    case 'clear':
+      return a.all ? 'clear all' : 'clear done'
+    case 'list':
+    case 'hide':
+    case 'show':
+      return a.action
+    default:
+      return `${a.action} ${nums}`.trim()
+  }
+}
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
+
 const USAGE = [
   '/todo                 list',
   '/todo <text>          add an item (same as /todo add <text>)',
@@ -324,17 +356,25 @@ export const register: Register = on => {
         'done (green 󰄵, checks off children too), fail (red 󰅘: failed/blocked), ' +
         'wip (yellow 󰛲: in progress/partial), undo (back to open 󰄱), remove (children too) — all take indices: 1-based numbers as shown by list; ' +
         'clear (removes done items whose children are all done, or everything with all: true); ' +
-        'hide / show (the whole list in the status line; hidden leaves an icon and count). Returns the list after the change. ' +
-        'To update an item use edit, not remove + add (that moves it to the end and resets its state).',
+        'hide / show (the whole list in the status line; hidden leaves an icon and count). Returns the list after the change: ' +
+        'numbers shift when items are added, moved or removed, so take indices from the latest result. ' +
+        'To update an item use edit, not remove + add (that moves it to the end and resets its state). ' +
+        'To break a task into steps, add the steps with under: <the task\'s number>. ' +
+        'Fold, unfold, hide and show change only what the user sees: use them when the user asks. ' +
+        'Always pass summary: the one line the user sees for the call in the transcript (the list itself is not shown there).',
       inputSchema: {
         type: 'object',
         properties: {
           action: { type: 'string', enum: ['list', 'add', 'edit', 'move', 'indent', 'outdent', 'fold', 'unfold', 'done', 'fail', 'wip', 'undo', 'remove', 'clear', 'hide', 'show'] },
-          items: { type: 'array', items: { type: 'string' } },
-          indices: { type: 'array', items: { type: 'integer' } },
-          to: { type: 'integer' },
-          under: { type: 'integer' },
-          all: { type: 'boolean' },
+          items: { type: 'array', items: { type: 'string' }, description: 'add: one string per new item. edit: the new texts, paired with indices.' },
+          indices: { type: 'array', items: { type: 'integer' }, description: '1-based item numbers as list shows them (children are numbered too).' },
+          to: { type: 'integer', description: 'add / move: 1-based position to land at, as a sibling of the item there.' },
+          under: { type: 'integer', description: 'add / move: item number of the new parent; the items become its last children.' },
+          all: { type: 'boolean', description: 'clear: remove everything, not just done items.' },
+          summary: {
+            type: 'string',
+            description: 'One short line, past tense, saying what this call did in the user\'s terms, e.g. "marked row localization tasks done" or "added the 3 PR follow-ups under #412". Shown in place of the call in the transcript.',
+          },
         },
         required: ['action'],
       },
@@ -347,6 +387,26 @@ export const register: Register = on => {
     if (!action) return { text: USAGE }
     const { text } = await apply($, action)
     return { text }
+  })
+
+  // Transcript (icon in the kitty theme's yellow, #f9e2af, as the status line's \e[33m): each call is one dim line (󱩽 todo · done 5) with no result block under it; ctrl+o
+  // (isExpanded) and errors draw the engine's full row.
+  on('ui.render', { component: 'ToolUse' }, ($, e, next) => {
+    const p = e.props
+    if (!isTodoTool(p.tool) || p.isExpanded || p.isErrored || p.isInterrupted) return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    return (
+      <Box marginTop={1}>
+        <Text color="#f9e2af">{'\u{F1A7D}'} </Text>
+        <Text dimColor>{line(p.input as Action)}{p.isRunning ? ' …' : ''}</Text>
+      </Box>
+    )
+  })
+  on('ui.render', { component: 'ToolResult' }, ($, e, next) => {
+    const p = e.props
+    if (!isTodoTool(p.tool) || p.isExpanded || p.isErrored) return next(e)
+    const { Box } = $.ui.resolve(e)
+    return <Box />
   })
 
   on('tool.call', { tool: 'mcp__statusline-todo__todo' }, async ($, e) => {

@@ -32,13 +32,17 @@ It works in any DavisMechatronics repo. Run commands from the repo's canon check
 
 `mcp__statusline-todo__todo` is often a deferred tool. If it is, load its schema first with ToolSearch `select:mcp__statusline-todo__todo`. Don't guess its parameters: it ignores unknown fields without an error, so a wrong call like `text: "..."` just returns "Nothing to add."
 
-- `action` (required): `list` | `add` | `edit` | `move` | `done` | `fail` | `wip` | `undo` | `remove` | `clear`.
-- `add` takes `items`: an array of strings, one per item. Several items fit in one call. Optional `to`: the 1-based position to insert at (default: the end).
+- `action` (required): `list` | `add` | `edit` | `move` | `indent` | `outdent` | `fold` | `unfold` | `done` | `fail` | `wip` | `undo` | `remove` | `clear` | `hide` | `show`.
+- `add` takes `items`: an array of strings, one per item. Several items fit in one call. Optional `to`: the 1-based position to insert at (default: the end). Or `under`: an item number, to add the items as its last children.
 - `edit` takes `indices` and `items` paired one-to-one: each index gets the new text. The item keeps its state and position.
-- `move` takes `indices` and `to`: those items, in list order, land at position `to`, keeping their states.
-- `done` / `fail` / `wip` / `undo` / `remove` take `indices`: an array of 1-based ints, as `list` shows them.
+- `move` takes `indices` and `to` (or `under`): those items, with their children, in list order, land at position `to` (or become `under`'s last children), keeping their states.
+- `done` / `fail` / `wip` / `undo` / `remove` take `indices`: an array of 1-based ints, as `list` shows them. `done` and `remove` also act on the item's children.
+- `indent` / `outdent` / `fold` / `unfold` take `indices`; `hide` / `show` take nothing. Folding and hiding only change what Vivek sees, so use them only when he asks.
 - `clear` removes done items; with `all: true` it removes everything.
-- Every call returns the list after the change, so check indices there.
+- Pass `summary` on every call: one short past-tense line, e.g. `"marked #412 reviewed"`. It's all Vivek sees of the call in the transcript.
+- Items can nest. Children are numbered straight through with their parents, so numbers shift when anything is added, moved or removed. Every call returns the list after the change, so take indices from there.
+
+Keep one top-level item per PR. If a PR needs follow-ups tracked (review threads, CI reruns), add them `under` its item rather than as new top-level items.
 
 ```json
 {"action": "add", "items": ["[󰇧 #412 fix lidar sync](https://github.com/DavisMechatronics/robocore/pull/412) (Evan; to review; green)", "[󰇧 #415 bump zed sdk](https://github.com/DavisMechatronics/robocore/pull/415) (James; to review; running)"]}
@@ -47,7 +51,7 @@ It works in any DavisMechatronics repo. Run commands from the repo's canon check
 {"action": "add", "items": ["[󰇧 #413 tune arm pid](https://github.com/DavisMechatronics/robocore/pull/413) (Josh; to review; green)"], "to": 2}
 ```
 
-Trackers started before `edit`, `move` and `to` existed won't have them in the tool. Use the CLI instead, which finds this session from the tmux pane: `todo edit N <text>`, `todo mv N <to>`, `todo add --at N <text>`.
+Trackers started before an action existed (`edit`, `move`, `to`, and later `under`, `indent`, `fold`, `hide`) won't have it in the tool. Use the CLI instead, which finds this session from the tmux pane: `todo edit N <text>`, `todo mv N <to>`, `todo add --at N <text>`, `todo add --under N <text>`, `todo indent N`, `todo fold N`, `todo hide`.
 
 ## 0. Name the window
 
