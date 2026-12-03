@@ -12,15 +12,30 @@ line=
 [ -n "$dir" ] && line+=$(printf ' \e[34m%s\e[0m' "${dir/#$HOME/\~}")
 printf '%s' "$line"
 
-# Session pins (~/.local/bin/pin): red pin, white count, right-aligned on the first line; shown
-# once there is at least one. Claude Code passes the width as $COLUMNS but draws the line
-# narrower (it ellipsizes at COLUMNS-2), so pin_margin columns stay spare; raise it if it cuts off.
+# Right-aligned on the first line, each shown only when it applies:
+# - hidden todo list (`H` in the alt+t popup, `todo hide`, `/todo hide`): yellow text-box-with-pencil icon (md-text_box_edit_outline) and the
+#   count of items not yet checked, in place of the list under the status line;
+# - session pins (~/.local/bin/pin): red pin, white count, once there is at least one.
+# Claude Code passes the width as $COLUMNS but draws the line narrower (it ellipsizes at
+# COLUMNS-2), so pin_margin columns stay spare; raise it if it cuts off.
 pin_margin=6
+right= right_w=0
+todo_dir=$HOME/.cache/claude-todos
+if [ -n "$sid" ] && [ -e "$todo_dir/$sid.hidden" ] && [ -s "$todo_dir/$sid.txt" ]; then
+  todos=$(grep -v '^[[:space:]]*$' "$todo_dir/$sid.txt" | grep -cv '^[[:space:]]*\[[xX]\]')
+  right+=$(printf '\e[33m\U000f1a7d\e[97m %s\e[0m' "$todos")
+  right_w=$(( right_w + 2 + ${#todos} ))
+fi
 pins=$([ -n "$sid" ] && grep -c . "$HOME/.cache/claude-pins/$sid.tsv" 2>/dev/null)
 if [ "${pins:-0}" -gt 0 ]; then
+  [ -n "$right" ] && right+='  ' && right_w=$(( right_w + 2 ))
+  right+=$(printf '\e[31m\U000f0403\e[97m %s\e[0m' "$pins")
+  right_w=$(( right_w + 2 + ${#pins} ))
+fi
+if [ -n "$right" ]; then
   plain=$(sed 's/\x1b\[[0-9;]*m//g' <<<"$line")
-  pad=$(( ${COLUMNS:-80} - pin_margin - $(LC_ALL=C.UTF-8 bash -c 'echo ${#1}' _ "$plain") - 2 - ${#pins} ))
-  printf '%*s\e[31m\U000f0403\e[97m %s\e[0m' "$(( pad > 1 ? pad : 1 ))" '' "$pins"
+  pad=$(( ${COLUMNS:-80} - pin_margin - $(LC_ALL=C.UTF-8 bash -c 'echo ${#1}' _ "$plain") - right_w ))
+  printf '%*s%s' "$(( pad > 1 ? pad : 1 ))" '' "$right"
 fi
 
 # PR for the current branch, on its own line, as an OSC 8 hyperlink: the PR state icon and bold
@@ -82,6 +97,6 @@ if [ -n "$branch" ]; then
 fi
 
 # Session todo list (statusline-todo plugin, ~/.local/bin/todo, alt+t popup): one line per item,
-# green bold ✔ done / ☐ open, after everything above.
+# nested items indented, after everything above; nothing while hidden (see the icon above).
 "$HOME/.claude/plugins-local/statusline-todo/statusline-segment.sh" "$sid"
 exit 0
