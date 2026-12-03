@@ -52,9 +52,10 @@ MARKS = {" ": ("󰄱", "39"), "x": ("󰄵", "1;32"), "!": ("󰅘", "1;31"), "~":
 VERB_STATE = {"done": "x", "fail": "!", "wip": "~", "undo": " "}
 BADGE_OPEN = {"badge_rgb": "88;91;112", "badge_fg": "255;255;255"}   # same as the status line's
 BADGE_DONE = {"badge_rgb": "166;227;161", "badge_fg": "0;0;0"}
-GLYPH_TODO = "\U000f0c52"  # md-format_list_checks
-# The pins popup's blue pill and border, but item text in the terminal's regular colour.
-THEME = Theme("30;46;77", "0", "blue")
+GLYPH_TODO = "\U000f1a7d"  # md-text_box_edit_outline, as the status line's hidden-list icon
+# Yellow like that icon: the pins popup's muted pill turned yellow at the same lightness (#4d451e),
+# a yellow border and title, item text in the terminal's regular colour.
+THEME = Theme("77;69;30", "0", "yellow")
 # The common keys only; the rest (space/enter, o/O, dd, p/P, J/K, q) are in the docstring above.
 FOOTER = "  v/!/~ mark · a add · e edit · x cut · h/l fold · </> indent · H hide · u undo"
 EMPTY = "  nothing to do (a adds)"

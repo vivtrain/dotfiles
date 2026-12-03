@@ -23,6 +23,9 @@ import floatlist  # noqa: E402
 from floatlist import CLOSE, Row  # noqa: E402
 
 GLYPH_LINKS = "\U000f0339"  # md-link_variant
+# Sky blue (#38bdf8), a bluer cyan than the sessions popup's: link text, border and title; the
+# selection pill is the same hue muted to the pins popup's lightness (#1e3f4d).
+THEME = floatlist.Theme("30;63;77", "38;2;56;189;248", "#38bdf8")
 FOOTER = "  enter/1-9 open · y copy · p pin · q quit"
 EMPTY = "  no links in this pane"
 SCROLLBACK = 300  # lines of history per non-alternate-screen pane
@@ -154,12 +157,12 @@ class LinkKeys:
 def popup(pane, client):
     k = LinkKeys(pane)
     floatlist.open_popup(client, os.path.realpath(__file__) + f" --pane {pane} tui", k.rows(), FOOTER,
-                         f"{GLYPH_LINKS} Links", pane=pane, empty=EMPTY)
+                         f"{GLYPH_LINKS} Links", pane=pane, empty=EMPTY, theme=THEME)
 
 
 def tui(pane):
     k = LinkKeys(pane)
-    floatlist.FloatList(k.rows, k.keys(), FOOTER, EMPTY, close_keys=("\033U",)).run()
+    floatlist.FloatList(k.rows, k.keys(), FOOTER, EMPTY, close_keys=("\033U",), theme=THEME).run()
 
 
 def main():
