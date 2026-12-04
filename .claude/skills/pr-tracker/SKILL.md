@@ -81,11 +81,11 @@ gh pr list --state open --search "reviewed-by:@me -author:@me" --json $F
 
 Add one todo item per PR, in ascending PR-number order:
 
-- PR tracker: `[󰇧 #N short title](<url>) (<reviewers>; <CI>)`
+- PR tracker: `[󰇧 #N short title](<url>) (<reviewers>; bot <y|n|…>; <CI>)`. The bot slot is the watcher's `bot=` field: `bot y` when dm-review-bot found no issues in the current head (its faux approval; it never really approves), `bot n` for findings or a clean review of an older head, `bot …` while it is requested. Leave the slot out while the bot hasn't been involved. Add `draft` if it is one.
 - Review tracker: `[󰇧 #N short title](<url>) (<Author>; <my state>; <CI>)`, where my state is `to review`, `re-review` (re-requested, or author pushed since my review), `reviewed ✔`, `changes req'd` or `commented`. Add `draft` if it is one.
 
 Rules for both:
-- **Names:** use first names, mapping logins through the coworker list in the global CLAUDE.md. In PR tracker, mark each reviewer's state where it helps, e.g. `James ✔`, `Evan changes`, `bot`.
+- **Names:** use first names, mapping logins through the coworker list in the global CLAUDE.md. In PR tracker, mark each reviewer's state where it helps, e.g. `James ✔`, `Evan changes`. The bot goes in its own slot, not among the reviewers.
 - **CI:** one word, `green`, `running` or `FAILED`. Don't give per-check counts; Vivek finds them noisy.
 - **State marker:** each item carries one of the todo list's four states, per the mode table:
   - `~` (`wip`) while a spawned agent owns the PR. This wins over everything else until its done note arrives.
@@ -98,8 +98,8 @@ Rules for both:
 
 Show Vivek a short status table, using links that follow the global CLAUDE.md glyph rules:
 
-| PR | Reviewers | CI | State |
-| --- | --- | --- | --- |
+| PR | Reviewers | Bot | CI | State |
+| --- | --- | --- | --- | --- |
 
 In review tracker the columns are PR, Author, My state, CI, Others (other reviewers' states), oldest request first.
 
@@ -113,7 +113,7 @@ Run [pr_watch.sh](pr_watch.sh) under the Monitor tool:
 
 It polls `gh` and prints only what changed:
 - `NEW #N`, `CHANGED #N` (`old -> new`) or `GONE #N` (merged or closed, or in review mode also no longer involving Vivek).
-- What it compares: draft, reviewDecision, each reviewer's latest review, pending review requests, and CI collapsed to running/green/FAILED. `--reviews` also compares `head=<sha7>` (author pushed) and `me=requested|<my latest review state>|none`, and puts the author's login after the title.
+- What it compares: draft, reviewDecision, each reviewer's latest review, pending review requests, CI collapsed to running/green/FAILED, and `bot=y|n|running|none` (dm-review-bot, kept out of `reviews=` and `requested=`). `--reviews` also compares `head=<sha7>` (author pushed) and `me=requested|<my latest review state>|none`, and puts the author's login after the title.
 
 **Re-arming:** the Monitor tool stops after 30 minutes, so re-arm it every time it expires without being asked. After a long silence, run the section 1 query by hand once to confirm the watcher isn't blind, e.g. from an auth or query failure.
 
@@ -126,6 +126,7 @@ It polls `gh` and prints only what changed:
 | reviewDecision becomes APPROVED | Mark the item done, update its text, then send an lmk alert in after-mode ("#N approved by <Name>"). |
 | CHANGES_REQUESTED (decision or a human reviewer's latest review) | Mark the item ✘ `fail`, tell Vivek in one line, lmk alert. Back to ☐ once that reviewer re-reviews without requesting changes. |
 | A new human reviewer, or CI turns FAILED | Tell Vivek in one line and update the item. CI FAILED is worth an lmk alert. |
+| `bot` changes | Update the item's bot slot quietly. Tell Vivek in one line when it reaches `y` on a PR with no human review yet; that is the cue to request one. |
 | CI running→green, or a re-request with no new information | Update the item quietly. Mention it only if Vivek is waiting on it. |
 | NEW | Add an item. |
 | GONE | Verify with `gh pr view N --json state,mergedAt,mergeCommit`. If MERGED, go to section 4a. If CLOSED, ask before removing the item. |
