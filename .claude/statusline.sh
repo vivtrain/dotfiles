@@ -40,8 +40,12 @@ fi
 
 # PR for the current branch, on its own line, as an OSC 8 hyperlink: the PR state icon and bold
 # number in a pill colored by review status, then the title in muted lavender (256-color 146).
-# Review colors: white none requested, yellow awaiting review, green approved, red changes requested.
-# GitHub's APPROVED decision wins over reviews still requested (an extra reviewer doesn't un-green it).
+# Pill colors: dark grey draft; light grey ready, with no human review and no clean bot review yet;
+# white dm-review-bot found no issues in the current head (its faux approval: a COMMENTED review
+# whose body says "No issues found." of `<sha7>`), no human review yet; yellow a human's review is
+# requested; green approved; red changes requested. The bot's own request and reviews never count
+# as human. GitHub's APPROVED decision wins over reviews still requested (an extra reviewer doesn't
+# un-green it).
 # This runs every second, so gh is only called in the background, at most once a minute per branch.
 pr_ttl=60
 branch=$([ -n "$dir" ] && git -C "$dir" symbolic-ref --short -q HEAD 2>/dev/null)
@@ -65,12 +69,18 @@ if [ -n "$branch" ]; then
   if [ -z "$age" ] || [ "$age" -ge $pr_ttl ] || [ "$age" -lt 0 ]; then
     mkdir -p "$cache_dir"
     touch "$cache"  # doubles as a lock so the next ticks don't spawn another gh
-    ( cd "$top" && gh pr view "$branch" --json number,title,url,state,isDraft,reviewDecision,reviewRequests,latestReviews \
-        -q '(.latestReviews | map(.state)) as $r
+    ( cd "$top" && gh pr view "$branch" --json number,title,url,state,isDraft,reviewDecision,reviewRequests,latestReviews,headRefOid \
+        -q '.headRefOid as $head
+            | ([.latestReviews[] | select(.author.login != "dm-review-bot") | .state]) as $r
+            | ([.reviewRequests[] | (.login // .slug // .name) | select(. != "dm-review-bot")]) as $req
+            | ([.latestReviews[] | select(.author.login == "dm-review-bot") | .body // ""][0] // "") as $bot
+            | (($bot | test("No issues found")) and
+               ($head | startswith($bot | capture("of `(?<s>[0-9a-f]{7,40})`").s // "-"))) as $botok
             | (if .reviewDecision == "APPROVED" then "approved"
-               elif (.reviewRequests | length) > 0 then "pending"
+               elif ($req | length) > 0 then "pending"
                elif .reviewDecision == "CHANGES_REQUESTED" or ($r | index("CHANGES_REQUESTED")) then "changes"
-               elif .reviewDecision == "APPROVED" or ($r | index("APPROVED")) then "approved"
+               elif ($r | index("APPROVED")) then "approved"
+               elif ($r | length) == 0 and $botok then "bot"
                else "none" end) as $review
             | (if .isDraft then "DRAFT" else .state end) as $state
             | [.number, .title, .url, $state, $review] | map(tostring) | join("\u001f")' >"$cache.tmp" 2>/dev/null \
@@ -85,11 +95,13 @@ if [ -n "$branch" ]; then
       MERGED) icon=$'\uf17f' ;;
       *)      icon=$'\uf407' ;;
     esac
-    case $review in  # truecolor (kitty theme's hexes) so caps and body resolve to the same shade
-      pending)  rgb='249;226;175' ;;
-      approved) rgb='166;227;161' ;;
-      changes)  rgb='243;139;168' ;;
-      *)        rgb='255;255;255' ;;
+    case $state:$review in  # truecolor (kitty theme's hexes) so caps and body resolve to the same shade
+      DRAFT:*)    rgb='108;112;134' ;;  # catppuccin overlay0
+      *:pending)  rgb='249;226;175' ;;
+      *:approved) rgb='166;227;161' ;;
+      *:changes)  rgb='243;139;168' ;;
+      *:bot)      rgb='255;255;255' ;;
+      *)          rgb='186;194;222' ;;  # catppuccin subtext1
     esac
     printf '\n\e]8;;%s\e\\\e[38;2;%sm\ue0b6\e[48;2;%s;38;2;0;0;0;1m%s %s\e[22;49;38;2;%sm\ue0b4\e[38;5;146m %s\e[0m\e]8;;\e\\' \
       "$url" "$rgb" "$rgb" "$icon" "$num" "$rgb" "$title"
