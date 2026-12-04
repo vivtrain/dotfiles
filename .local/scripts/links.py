@@ -34,6 +34,9 @@ SCROLLBACK = 300  # lines of history per non-alternate-screen pane
 OSC8 = re.compile(r"\x1b\]8;([^;\x07\x1b]*);([^\x07\x1b]*)(?:\x1b\\|\x07)")
 ESCAPES = re.compile(r"\x1b\][^\x07\x1b]*(?:\x1b\\|\x07)|\x1b\[[0-9;:?<=>]*[ -/]*[@-~]|\x1b[@-Z\\-_]")
 BARE_URL = re.compile(r"https?://[^\s<>\"'`│\\]+")
+# Powerline separators and caps (U+E0B0–E0D7): pills on the status line bridge them with
+# background colour, which plain() strips, leaving bare half-circles in the label.
+POWERLINE = re.compile("[-]")
 
 
 def tmux(*args):
@@ -42,7 +45,7 @@ def tmux(*args):
 
 
 def plain(text):
-    return ESCAPES.sub("", text)
+    return POWERLINE.sub(" ", ESCAPES.sub("", text))
 
 
 def scan_text(text):
