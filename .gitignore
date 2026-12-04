@@ -8,5 +8,6 @@
 !.local
 .local/*
 !.local/scripts
+.local/scripts/__pycache__/
 
 
