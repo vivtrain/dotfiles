@@ -84,6 +84,13 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
 - http/https links get the earth glyph `󰇧` (nf-md-earth, U+F01E7) instead, also inside the
   brackets: [󰇧 code.claude.com/docs](https://code.claude.com/docs). The session pins popup labels
   web pins the same way.
+- Slack links (`*.slack.com` URLs, e.g. message permalinks) get the Slack glyph `󰒱` (nf-md-slack,
+  U+F04B1) instead of the earth glyph, also inside the brackets:
+  [󰒱 #robofab thread](https://davismechatronics.slack.com/archives/C0123/p1700000000000000).
+- GitHub links (`github.com` URLs: PRs, issues, repos, commits) get the GitHub glyph `󰊤`
+  (nf-md-github, U+F02A4) instead of the earth glyph, also inside the brackets:
+  [󰊤 robocore 󰓂123](https://github.com/DavisMechatronics/robocore/pull/123). For a PR number, write the
+  PR glyph `󰓂` (nf-md-source_pull, U+F04C2) in place of `#`, as there.
 - Agent pane links (`file:///tmux/...`) get the monitor glyph `󰍹` (nf-md-monitor, U+F0379)
   instead, also inside the brackets: the [󰍹 robocore lighting agent](file:///tmux/robocore:2.1).
 
@@ -106,7 +113,7 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
   Claude Code decodes `%2F` and squashes `//` in link targets, which drops a leading `/` and breaks
   `https://`; the copy handlers turn the surviving `%2F` back into `/`. Left-click copies it (kitty open-actions.conf →
   `~/.config/kitty/copy-text.sh`). Example:
-  [git push --force-with-lease](file:///copy/git%20push%20--force-with-lease)
+  [󰆏 git push --force-with-lease](file:///copy/git%20push%20--force-with-lease)
 - In the link text, escape markdown-special characters (`[`, `]`, `` ` ``) so it renders; the
   target is what gets copied.
 - One-liners only. For multi-line commands use a fenced code block, optionally followed by a
@@ -115,7 +122,7 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
 
 ## Colored text
 
-- The hex-color plugin colors reply text: `{#f38ba8|text}`, `{#000/#a6e3a1|text}` for a
+- The reply-look plugin colors reply text: `{#f38ba8|text}`, `{#000/#a6e3a1|text}` for a
   background, `{pill #a6e3a1|text}` for a rounded powerline pill (`{pill #fg/#bg|text}` sets the
   text color; default black, bold). The plugin draws pill caps itself. Inside a tag, `\uXXXX` /
   `\UXXXXXXXX` give glyphs (nerd-font icons); never type private-use characters, they get dropped.
