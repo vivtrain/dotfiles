@@ -10,9 +10,12 @@ const LABEL = /-- (INSERT|VISUAL(?: LINE| BLOCK)?) --\s*/
 // The permission-mode pill's "(shift+tab to cycle)" reminder, and the separator after it.
 const CYCLE_HINT = /\(shift\+tab to cycle\)(\s*·\s*)?/
 
-// VISUAL uses the omp theme's branch pink (~/.think.omp.json).
-const COLORS: Record<string, string> = { NORMAL: 'blue', INSERT: 'green' }
-const colorFor = (mode: string) => COLORS[mode] ?? (mode.startsWith('VISUAL') ? '#ff4499' : 'white')
+// Pinned 256-color indexes: what tmux sessions drew before CLAUDE_CODE_TMUX_TRUECOLOR, when
+// Claude Code quantized its theme blue/green and the omp branch pink (#ff4499) to 256 colors.
+// Truecolor renders the theme colors more saturated, so the old indexes are kept deliberately.
+// NORMAL 68 (#5f87d7), INSERT 72 (#5faf87), VISUAL 205 (#ff5faf).
+const COLORS: Record<string, string> = { NORMAL: 'ansi256(68)', INSERT: 'ansi256(72)' }
+const colorFor = (mode: string) => COLORS[mode] ?? (mode.startsWith('VISUAL') ? 'ansi256(205)' : 'white')
 
 // Steady block for NORMAL/VISUAL, steady bar for INSERT, as tmux cursor-style values.
 const cursorFor = (mode: string) => (mode === 'INSERT' ? 'bar' : 'block')
