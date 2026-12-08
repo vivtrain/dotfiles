@@ -1,0 +1,6 @@
+[package]
+name = "dm-report"
+version = "0.1.0"
+entrypoint = "lib.typ"
+authors = ["Davis Mechatronics"]
+description = "Davis Mechatronics report template: page setup, logo header, meta strip, footer, callouts, light/dark themes, chart series palette."

@@ -1,0 +1,13 @@
+{
+  "names": ["steel blue", "burnt orange", "teal", "ochre", "plum", "olive", "brick", "sky"],
+  "light": ["#2f6db5", "#d9772b", "#1f9e89", "#a8861c", "#9b5a9e", "#7f9a2e", "#b8473d", "#4a8fc9"],
+  "dark":  ["#3b7cc9", "#d9772b", "#1f9e89", "#a8861c", "#a965ad", "#7f9a2e", "#b8473d", "#4a8fc9"],
+  "themes": {
+    "light": {"page": "#ffffff", "text": "#1f1f1b", "text2": "#65665c", "head": "#163258", "rule": "#d1d1bd",
+              "strong-rule": "#1f1f1b", "grid": "#e4e4da", "axis": "#a6a696", "paper": "#f6f6f0",
+              "hi": "#163258", "lo": "#a6a696"},
+    "dark":  {"page": "#1f1f1b", "text": "#d1d1bd", "text2": "#a6a696", "head": "#ecece0", "rule": "#3a3a33",
+              "strong-rule": "#a6a696", "grid": "#34342e", "axis": "#65665c", "paper": "#292924",
+              "hi": "#ecece0", "lo": "#65665c"}
+  }
+}
