@@ -38,6 +38,14 @@ HOME = os.path.expanduser("~")
 STORE = os.path.join(HOME, ".cache", "claude-pins")
 BY_PANE = os.path.join(STORE, "by-pane")
 COPY, TMUX = "file:///copy/", "file:///tmux/"
+
+
+def copy_payload(target):
+    """The text a file:///copy/ link carries. Claude Code decodes %2F in link targets and squashes // (so a leading / is lost), so copy links
+    write / as %252F; after unquoting, the leftover %2F becomes /."""
+    import re
+    from urllib.parse import unquote
+    return re.sub("%2[fF]", "/", unquote(target[len(COPY):]))
 GLYPH_LINK, GLYPH_COPY, GLYPH_PIN = "\U000f037d", "\U000f018f", "\U000f0403"
 GLYPH_WEB = "\U000f01e7"  # md-earth, for http(s) links
 FOOTER = "  enter open · J/K move · x cut · p paste · u undo · q quit"  # 1-column margin, as the rows have
@@ -102,7 +110,7 @@ def label_of(target, label=""):
     if label:
         return label
     if target.startswith(COPY):
-        return f"{GLYPH_COPY} {unquote(target[len(COPY):])}"
+        return f"{GLYPH_COPY} {copy_payload(target)}"
     if target.startswith(TMUX):
         return f"{GLYPH_LINK} tmux {unquote(target[len(TMUX):])}"
     if target.startswith("file://"):

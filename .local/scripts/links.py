@@ -105,9 +105,9 @@ def collect(pane):
 def copy_text(target):
     """What y copies: the command of a copy link, the path of a file link, else the URL."""
     from urllib.parse import unquote, urlparse
-    from pin import COPY, TMUX
+    from pin import COPY, TMUX, copy_payload
     if target.startswith(COPY):
-        return unquote(target[len(COPY):])
+        return copy_payload(target)
     if target.startswith("file://") and not target.startswith(TMUX):
         return unquote(urlparse(target).path)
     return target

@@ -1,5 +1,6 @@
 # Copy the link under the mouse (OSC 8 hyperlink target or detected URL) instead of opening it.
 # Runs kitty's normal link click with the window's open_url_handler hook swapped for a copier.
+import re
 import subprocess
 from urllib.parse import unquote
 
@@ -19,8 +20,10 @@ def handle_result(args, answer, target_window_id, boss):
 
     def copy(boss, window, url, hyperlink_id, cwd):
         # file:///copy/<text> links (copy-text.sh) carry the text itself; copy that, not the URL.
+        # Claude Code decodes %2F in link targets and squashes // (so a leading / is lost), so copy links
+        # write / as %252F; after unquoting, the leftover %2F becomes /.
         if url.startswith('file:///copy/'):
-            url = unquote(url.removeprefix('file:///copy/'))
+            url = re.sub('%2[fF]', '/', unquote(url.removeprefix('file:///copy/')))
         set_clipboard_string(url)
         set_primary_selection(url)
         # Middle-click inside tmux pastes tmux's buffer, not the X primary selection.
