@@ -48,7 +48,7 @@ def copy_payload(target):
     return re.sub("%2[fF]", "/", unquote(target[len(COPY):]))
 GLYPH_LINK, GLYPH_COPY, GLYPH_PIN = "\U000f037d", "\U000f018f", "\U000f0403"
 GLYPH_WEB = "\U000f01e7"  # md-earth, for http(s) links
-FOOTER = "  enter open · J/K move · x cut · p paste · u undo · q quit"  # 1-column margin, as the rows have
+FOOTER = "  enter open · r reveal · J/K move · x cut · p paste · u undo · q quit"  # 1-column margin, as the rows have
 EMPTY = "  nothing pinned"
 
 
@@ -155,6 +155,28 @@ def open_target(target):
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def reveal_target(target):
+    """r: show a file link's file in the file manager, selected (FileManager1 over D-Bus, as
+    Nautilus implements it). A missing file reveals its nearest existing folder. Returns False
+    for anything that isn't a file link."""
+    import subprocess
+    from pathlib import Path
+    from urllib.parse import quote, unquote, urlparse
+    if not target.startswith("file://") or target.startswith((COPY, TMUX)):
+        return False
+    path = Path(unquote(urlparse(target).path))
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    uri = "file://" + quote(str(path))
+    cmd = ["gdbus", "call", "--session", "--dest", "org.freedesktop.FileManager1",
+           "--object-path", "/org/freedesktop/FileManager1",
+           "--method", "org.freedesktop.FileManager1.ShowItems", f"['{uri}']", ""]
+    if subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+        subprocess.Popen(["nautilus", "--select", str(path)], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    return True
+
+
 # ---------- popup ----------
 
 class PinKeys:
@@ -171,7 +193,7 @@ class PinKeys:
     def keys(self):
         return {"enter": self.enter, "J": lambda ui: self.move(ui, 1), "K": lambda ui: self.move(ui, -1),
                 "x": self.cut, "dd": self.cut, "p": lambda ui: self.paste(ui, True),
-                "P": lambda ui: self.paste(ui, False), "u": self.undo}
+                "P": lambda ui: self.paste(ui, False), "u": self.undo, "r": self.reveal}
 
     def change(self, pins):
         self.history.append(list(pins))
@@ -181,6 +203,13 @@ class PinKeys:
         if pins:
             open_target(pins[ui.sel][0])
             return CLOSE
+
+    def reveal(self, ui):
+        pins = load(self.session)
+        if pins:
+            if reveal_target(pins[ui.sel][0]):
+                return CLOSE
+            ui.flash("  not a file pin")
 
     def move(self, ui, delta):
         pins, i = load(self.session), ui.sel

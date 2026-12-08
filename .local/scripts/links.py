@@ -26,7 +26,7 @@ GLYPH_LINKS = "\U000f0339"  # md-link_variant
 # Sky blue (#38bdf8), a bluer cyan than the sessions popup's: link text, border and title; the
 # selection pill is the same hue muted to the pins popup's lightness (#1e3f4d).
 THEME = floatlist.Theme("30;63;77", "38;2;56;189;248", "#38bdf8")
-FOOTER = "  enter/1-9 open · y copy · p pin · q quit"
+FOOTER = "  enter/1-9 open · r reveal · y copy · p pin · q quit"
 EMPTY = "  no links in this pane"
 SCROLLBACK = 300  # lines of history per non-alternate-screen pane
 
@@ -122,7 +122,7 @@ class LinkKeys:
         return [Row(label, href=target, id=target) for target, label, _ in self.items]
 
     def keys(self):
-        k = {"enter": self.open, "y": self.copy, "p": self.pin}
+        k = {"enter": self.open, "r": self.reveal, "y": self.copy, "p": self.pin}
         for n in range(1, 10):
             k[str(n)] = (lambda n: lambda ui: self.open(ui, n - 1))(n)
         return k
@@ -133,6 +133,13 @@ class LinkKeys:
         if 0 <= i < len(self.items):
             open_target(self.items[i][0])
             return CLOSE
+
+    def reveal(self, ui):
+        from pin import reveal_target
+        if self.items:
+            if reveal_target(self.items[ui.sel][0]):
+                return CLOSE
+            ui.flash("  not a file link")
 
     def copy(self, ui):
         import subprocess
