@@ -1,0 +1,1 @@
+{ "name": "reply-look", "version": "0.2.0", "description": "How replies draw in the terminal: {#hex|text} color tags and pills, the orange reply bullet, and the end-of-turn line", "types": "./types/index.d.ts" }

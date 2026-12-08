@@ -3,6 +3,6 @@ export type TurnEnd = { durationMs: number; at: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    'vim-badge': { turnEnds: TurnEnd[] }
+    'reply-look': { turnEnds: TurnEnd[] }
   }
 }

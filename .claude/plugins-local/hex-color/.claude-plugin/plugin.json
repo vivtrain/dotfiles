@@ -1,1 +1,0 @@
-{ "name": "hex-color", "version": "0.1.0", "description": "Color spans of Claude's replies with {#rrggbb|text} or {#fg/#bg|text} tags" }
