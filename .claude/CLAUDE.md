@@ -102,7 +102,9 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
 - Whenever you give me a command to run, show it as a click-to-copy link: link text is the command,
   target is `file:///copy/` + the command percent-encoded (spaces `%20`, `"` `%22`, `&` `%26`, `%`
   `%25`, `#` `%23`, `?` `%3F`, `(` `%28`, `)` `%29`, `[` `%5B`, `]` `%5D`, `<` `%3C`, `>` `%3E`;
-  everything non-alphanumeric is safest encoded). Left-click copies it (kitty open-actions.conf →
+  everything non-alphanumeric is safest encoded). Write every `/` as `%252F`, not `%2F` or a bare `/`:
+  Claude Code decodes `%2F` and squashes `//` in link targets, which drops a leading `/` and breaks
+  `https://`; the copy handlers turn the surviving `%2F` back into `/`. Left-click copies it (kitty open-actions.conf →
   `~/.config/kitty/copy-text.sh`). Example:
   [git push --force-with-lease](file:///copy/git%20push%20--force-with-lease)
 - In the link text, escape markdown-special characters (`[`, `]`, `` ` ``) so it renders; the
@@ -110,6 +112,34 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
 - One-liners only. For multi-line commands use a fenced code block, optionally followed by a
   copy link for the whole thing joined with `&&` or `;` if that's runnable.
 - Works for any short text worth copying (paths, IDs, hashes), not just commands.
+
+## Colored text
+
+- The hex-color plugin colors reply text: `{#f38ba8|text}`, `{#000/#a6e3a1|text}` for a
+  background, `{pill #a6e3a1|text}` for a rounded powerline pill (`{pill #fg/#bg|text}` sets the
+  text color; default black, bold). The plugin draws pill caps itself. Inside a tag, `\uXXXX` /
+  `\UXXXXXXXX` give glyphs (nerd-font icons); never type private-use characters, they get dropped.
+- Tags in code spans and fences stay literal. A tagged line keeps only `**bold**` and `inline code`
+  from its markdown, so keep tags out of headings and tables.
+- Color the names below whenever possible, unasked, wherever you mention one outside a table, a link
+  or a code block (in prose or bullets; tags don't work in headings). A branch, user, host or tmux name
+  gets its tag instead of `inline code` (code only when it's part of a command to copy). A
+  directory or repo that's a link stays a plain link (its glyph marks it); one named in passing,
+  not linked, gets its color and glyph.
+- Otherwise use color for showing a color itself (swatches, status colors) and status pills.
+  Not for emphasis in prose, and not on links (they color themselves).
+- Name colors, from my omp prompt (`~/.think.omp.json`) and tmux, so chat matches the terminal:
+  - username, `user@host`: `#00ffaf` (omp's 256-color 49; omp has no host segment, so hosts share it)
+  - directory: `#5588ff`, with ` ` (`\ue5ff`) before it; git repo: `#5588ff` with `󰊢 ` (`\U000f02a2`)
+  - branch: `#ff4499`; omp's git status: stash `#97bfbc`, behind `#ff4a4a`, changed `#f5d142`,
+    staged `#91e031`, ahead `#029c4f`
+  - connective words between them ("in", "on", "at"): `#73a7a7`
+  - tmux session or window name: `#80aaff` (the current-window tab)
+- My popups' colors (`~/.local/scripts`, floatlist `Theme`s), for pills naming one of them or what it holds:
+  - sessions (alt+s): cyan `#94e2d5`, selection pill `#1e4d2b`
+  - pins (alt+p): blue `#5588ff`, pill `#1e2e4d`
+  - links (alt+shift+u): sky `#38bdf8`, pill `#1e3f4d`
+  - todos (alt+t): yellow `#f9e2af`, pill `#4d451e`
 
 ## Other Claude agents
 
