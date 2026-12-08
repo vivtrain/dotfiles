@@ -64,3 +64,9 @@ api.nvim_create_autocmd({'WinEnter','BufWinEnter'}, {
   command = 'startinsert',
 })
 
+-- Hand the cursor back to the terminal's default shape on exit, so tmux's per-pane cursor-style
+-- (Claude's vim-badge sets it) applies again after ctrl+g editing.
+api.nvim_create_autocmd("VimLeave", {
+  desc = "Reset cursor shape to the terminal default",
+  callback = function() io.stdout:write("\27[0 q") end,
+})

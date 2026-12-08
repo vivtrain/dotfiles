@@ -25,6 +25,9 @@ endif
 let &t_SI = "\<Esc>[6 q"
 let &t_SR = "\<Esc>[3 q"
 let &t_EI = "\<Esc>[2 q"
+" Hand the cursor back to the terminal's default shape on exit, so tmux's per-pane cursor-style
+" (Claude's vim-badge sets it) applies again after ctrl+g editing.
+autocmd VimLeave * call echoraw("\<Esc>[0 q")
 
 " Fix arrow keys in Windows Console Host
 if !has('nvim')
