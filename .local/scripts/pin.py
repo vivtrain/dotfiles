@@ -48,7 +48,7 @@ def copy_payload(target):
     return re.sub("%2[fF]", "/", unquote(target[len(COPY):]))
 GLYPH_LINK, GLYPH_COPY, GLYPH_PIN = "\U000f037d", "\U000f018f", "\U000f0403"
 GLYPH_WEB = "\U000f01e7"  # md-earth, for http(s) links
-FOOTER = "  enter open · r reveal · J/K move · x cut · p paste · u undo · q quit"  # 1-column margin, as the rows have
+FOOTER = "  enter open · r reveal · Y copy file · J/K move · x cut · p paste · u undo · q quit"  # 1-column margin, as the rows have
 EMPTY = "  nothing pinned"
 
 
@@ -177,6 +177,21 @@ def reveal_target(target):
     return True
 
 
+def copy_file_target(target):
+    """Y: put a file link's file on the clipboard (clip-files), to paste into Nautilus, Slack or an
+    upload box. Returns the path, or None for anything that isn't an existing file."""
+    import subprocess
+    from pathlib import Path
+    from urllib.parse import unquote, urlparse
+    if not target.startswith("file://") or target.startswith((COPY, TMUX)):
+        return None
+    path = Path(unquote(urlparse(target).path))
+    if not path.exists():
+        return None
+    subprocess.run([os.path.join(os.path.dirname(os.path.realpath(__file__)), "clip-files.py"), str(path)])
+    return str(path)
+
+
 # ---------- popup ----------
 
 class PinKeys:
@@ -193,7 +208,7 @@ class PinKeys:
     def keys(self):
         return {"enter": self.enter, "J": lambda ui: self.move(ui, 1), "K": lambda ui: self.move(ui, -1),
                 "x": self.cut, "dd": self.cut, "p": lambda ui: self.paste(ui, True),
-                "P": lambda ui: self.paste(ui, False), "u": self.undo, "r": self.reveal}
+                "P": lambda ui: self.paste(ui, False), "u": self.undo, "r": self.reveal, "Y": self.copy_file}
 
     def change(self, pins):
         self.history.append(list(pins))
@@ -210,6 +225,12 @@ class PinKeys:
             if reveal_target(pins[ui.sel][0]):
                 return CLOSE
             ui.flash("  not a file pin")
+
+    def copy_file(self, ui):
+        pins = load(self.session)
+        if pins:
+            path = copy_file_target(pins[ui.sel][0])
+            ui.flash(f"  copied file {path}" if path else "  not an existing file")
 
     def move(self, ui, delta):
         pins, i = load(self.session), ui.sel
