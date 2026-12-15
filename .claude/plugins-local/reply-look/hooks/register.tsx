@@ -15,7 +15,8 @@ import type { TurnEnd } from '../types'
 // the plugin draws the caps; \uXXXX or \UXXXXXXXX (as bash printf) inside any tag's text
 // decodes to that char.
 // The renderer's Markdown takes only plain text, so a reply block holding a tag is split by
-// line: lines with a tag draw as Text spans (only **bold** kept from their markdown), the rest
+// line: lines with a tag draw as Text spans (only **bold** kept from their markdown, and it may
+// span tags), the rest
 // as Markdown. Tags inside ``` fences or `inline code` stay literal.
 const HEX = '#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{3})'
 const TAG = new RegExp(`\\{(pill )?(${HEX})(?:/(${HEX}))?\\|([^{}\\n]+)\\}`, 'g')
@@ -35,51 +36,67 @@ type Piece =
   | { kind: 'blank' }
   | { kind: 'code'; language: string; source: string; raw: string }
 
-// **bold** within a stretch of text.
-function boldSplit(text: string, base: Omit<Span, 'text'>): Span[] {
-  return text
-    .split(/(\*\*[^*]+\*\*)/)
-    .filter(Boolean)
-    .map(s => (s.startsWith('**') && s.endsWith('**') && s.length > 4 ? { ...base, text: s.slice(2, -2), bold: true } : { ...base, text: s }))
+// **bold** state for one line. A ** flips it, so bold opened before a tag carries into and past
+// it; `left` counts the line's markers still to come, so an unpaired last ** stays literal.
+type Bold = { on: boolean; left: number }
+const MARK = /(\*\*)/
+
+function boldSplit(text: string, base: Omit<Span, 'text'>, st: Bold): Span[] {
+  const out: Span[] = []
+  for (const s of text.split(MARK)) {
+    if (s === '**') {
+      st.left--
+      if (st.on || st.left > 0) { st.on = !st.on; continue }
+    }
+    if (s) out.push({ ...base, text: s, ...(st.on && { bold: true }) })
+  }
+  return out
 }
 
 // A line's spans, or null when no tag sits outside inline code.
 export function lineSpans(line: string): Span[] | null {
   const spans: Span[] = []
   let tagged = false
-  for (const part of line.split(/(`[^`]*`)/)) {
-    if (part.startsWith('`') && part.endsWith('`') && part.length > 1) {
+  const parts = line.split(/(`[^`]*`)/)
+  const isCode = (p: string) => p.startsWith('`') && p.endsWith('`') && p.length > 1
+  const st: Bold = { on: false, left: 0 }
+  for (const part of parts) {
+    if (isCode(part)) continue
+    for (const seg of part.split(LINK)) if (!LINK.test(seg)) st.left += seg.split(MARK).length >> 1
+  }
+  for (const part of parts) {
+    if (isCode(part)) {
       spans.push({ text: part.slice(1, -1), color: 'blueBright' })  // inline code, as the engine's Markdown draws it
       continue
     }
     for (const seg of part.split(LINK)) {
       const l = seg.match(/^\[([^\]\n]+)\]\(([^)\s]+)\)$/)
       if (l) spans.push({ text: l[1]!, href: l[2]! })
-      else tagged = tagSpans(seg, spans) || tagged
+      else tagged = tagSpans(seg, spans, st) || tagged
     }
   }
   return tagged ? spans.filter(s => s.text) : null
 }
 
 // Push a stretch of plain text's spans, tags colored; true if it held a tag.
-function tagSpans(part: string, spans: Span[]): boolean {
+function tagSpans(part: string, spans: Span[], st: Bold): boolean {
   let tagged = false
   let at = 0
   for (const m of part.matchAll(TAG)) {
     tagged = true
-    spans.push(...boldSplit(part.slice(at, m.index), {}))
+    spans.push(...boldSplit(part.slice(at, m.index), {}, st))
     const [, pill, c1, c2, body] = m
     if (pill) {
       const bg = c2 ?? c1, fg = c2 ? c1 : '#000000'
       spans.push({ text: CAP_L, color: bg })
-      spans.push(...boldSplit(unescape(body!), { color: fg, bg }).map(sp => ({ ...sp, bold: true })))
+      spans.push(...boldSplit(unescape(body!), { color: fg, bg }, st).map(sp => ({ ...sp, bold: true })))
       spans.push({ text: CAP_R, color: bg })
     } else {
-      spans.push(...boldSplit(unescape(body!), { color: c1, bg: c2 }))
+      spans.push(...boldSplit(unescape(body!), { color: c1, bg: c2 }, st))
     }
     at = m.index! + m[0].length
   }
-  spans.push(...boldSplit(part.slice(at), {}))
+  spans.push(...boldSplit(part.slice(at), {}, st))
   return tagged
 }
 

@@ -122,3 +122,18 @@ test('draws no timestamp for a line with no recorded turn', async $ => {
   const ui = await $.ui.mount({ ...TURN, props: { word: 'Baked', durationMs: 99_000 } })
   expect(await ui.find({ type: 'Text', text: ' at ' })).toBeUndefined()
 })
+
+test('bold carries across a tag', async $ => {
+  const ui = await $.ui.mount({ ...MSG, props: { text: '**bold that gets {#f00|colored}** then plain', isFirstOfReply: true } })
+  const line = await ui.find({ type: 'Text', text: 'bold that gets colored then plain' })
+  expect(line?.children).toContainEqual(expect.objectContaining({ props: { bold: true }, children: ['bold that gets '] }))
+  expect(line?.children).toContainEqual(expect.objectContaining({ props: { color: '#f00', bold: true }, children: ['colored'] }))
+  expect(line?.children).toContainEqual({ type: 'Text', children: [' then plain'] })
+  await ui.unmount()
+})
+
+test('an unpaired ** on a tagged line stays literal', async $ => {
+  const ui = await $.ui.mount({ ...MSG, props: { text: 'a ** b {#f00|c}', isFirstOfReply: true } })
+  expect(await ui.find({ type: 'Text', text: 'a ** b c' })).toBeDefined()
+  await ui.unmount()
+})
