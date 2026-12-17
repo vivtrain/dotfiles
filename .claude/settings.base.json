@@ -1,0 +1,54 @@
+{
+  "env": {
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/plugins-local/reply-look:~/.claude/plugins-local/vim-badge:~/.claude/plugins-local/statusline-todo:~/.claude/plugins-local/session-pins:~/.claude/plugins-local/orange-crab:~/.claude/plugins-local/clawd-noir",
+    "FORCE_HYPERLINK": "1"
+  },
+  "statusLine": {
+    "type": "command",
+    "command": "/home/vivtrain/.claude/statusline.sh",
+    "refreshInterval": 1
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/inline-cmds.py",
+            "timeout": 120,
+            "statusMessage": "Running inline commands..."
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/skills/lmk/lmk.py --flush",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.local/bin/pin hook-session-start",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "theme": "dark-ansi",
+  "editorMode": "vim",
+  "tui": "default",
+  "syntaxHighlightingDisabled": false,
+  "remoteControlAtStartup": true,
+  "agentPushNotifEnabled": true,
+  "skipAutoPermissionPrompt": true
+}

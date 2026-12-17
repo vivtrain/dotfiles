@@ -51,6 +51,15 @@ snap_pkg() {  # snap_pkg name [install flags...], e.g. snap_pkg nvim --classic
     run "sudo snap install $name $*"
 }
 
+dconf_matches() {  # dconf_matches file.ini: every key in a `dconf load /` file already has that value
+    python3 - "$1" <<'EOF'
+import configparser, subprocess, sys
+p = configparser.ConfigParser(interpolation=None); p.optionxform = str; p.read(sys.argv[1])
+sys.exit(any(subprocess.run(["dconf", "read", f"/{s}/{k}"], capture_output=True, text=True).stdout.strip() != v
+             for s in p.sections() for k, v in p[s].items()))
+EOF
+}
+
 cargo_pkg() {  # cargo_pkg crate [binary]
     local crate=$1 bin=${2:-$1}
     if have "$bin"; then ok "cargo $crate"; return; fi
@@ -72,6 +81,15 @@ sec_cli() {
         wmctrl xdotool xmlstarlet \
         dict dictd dict-gcide dict-wn  # offline dictionary: dict <word>
     snap_pkg htop
+    apt_pkgs qalc  # `=` calculator in .bash_aliases
+    # Claude Code: native installer, self-updating, installs ~/.local/bin/claude
+    have claude && ok "claude" || run "curl -fsSL https://claude.ai/install.sh | bash"
+    # Claude settings: merge the portable base (plugins, statusline, hooks, theme) under the
+    # machine's own settings.json, which keeps its work-only keys and wins on any conflict
+    local base=~/.claude/settings.base.json cs=~/.claude/settings.json
+    if [[ -f $cs ]] && jq -e -s '.[0] * .[1] == .[1]' "$base" "$cs" >/dev/null; then ok "claude settings"
+    elif [[ -f $cs ]]; then run "jq -s '.[0] * .[1]' $base $cs > $cs.new && mv $cs.new $cs && chmod 600 $cs"
+    else run "install -m 600 $base $cs"; fi
     # rclone: upstream build (Ubuntu's is old); remote dm: is the company shared drive
     have rclone && ok "rclone" || run "curl -fsSL https://rclone.org/install.sh | sudo bash"
 }
@@ -127,11 +145,15 @@ sec_editor() {
     snap_pkg pyright --classic       # Python LSP
     apt_pkgs vim clang clangd bear   # bear: compile_commands.json for clangd
     apt_pkgs retext                  # md: markdown preview
+    # typst: static musl build into ~/.local/bin (dm-report template; no apt package on 22.04)
+    have typst && ok "typst" || run "curl -fsSL https://github.com/typst/typst/releases/latest/download/typst-x86_64-unknown-linux-musl.tar.xz |
+        tar -xJ --strip-components=1 -C ~/.local/bin typst-x86_64-unknown-linux-musl/typst"
 }
 
 sec_desktop() {
     apt_pkgs gnome-tweaks gnome-shell-extensions gnome-shell-extension-manager \
-        mpv ffmpeg imagemagick gimp flameshot
+        mpv ffmpeg imagemagick gimp flameshot \
+        solaar  # Logitech MX Master 3 / ERGO K860 settings (~/.config/solaar)
 
     # Nautilus: hjkl in list view (~/.local/share/nautilus-python/extensions/vimnav.py)
     apt_pkgs python3-nautilus
@@ -143,6 +165,10 @@ sec_desktop() {
 import ast, sys; s = sys.argv[1].removeprefix(\"@as \"); l = ast.literal_eval(s)
 print(repr(l + [\"vimnav\"]))' \"$plugins\")\""
     fi
+
+    # GNOME custom shortcuts and enabled extensions (~/.config/gnome-settings/keys-extensions.ini)
+    local ini=~/.config/gnome-settings/keys-extensions.ini
+    if dconf_matches "$ini"; then ok "gnome shortcuts + extensions"; else run "dconf load / < $ini"; fi
 }
 
 sec_network() {

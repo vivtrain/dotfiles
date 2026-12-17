@@ -28,8 +28,9 @@ I talk in my aliases. Your Bash tool is non-interactive, so these aren't loaded 
 
 ## Tools available
 
-- Installed: tree, fzf, rg, jq, gh, uv, git-graph, xclip, sshfs, tailscale, nvim, tmux.
-- Not installed: fd, bat, delta, pandoc, typst, yq, tig.
+- Installed: tree, fzf, rg, jq, gh, uv, git-graph, xclip, sshfs, tailscale, nvim, tmux, typst,
+  qalc, rclone.
+- Not installed: fd, bat, delta, pandoc, yq, tig.
 - Google Drive: prefer `rclone` over the Google Drive connector tools. Remote `dm:` is the company
   shared drive (team_drive set), e.g. `rclone lsf dm:path/`, `rclone copy file dm:path/`.
 - My `tree` alias ignores venv/.venv/__pycache__/.git/node_modules/caches; `treeg` = `tree --gitignore`.
