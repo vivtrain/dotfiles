@@ -221,7 +221,7 @@ define() {
   fi
 }
 
-# Calculator: `= 2 * 3`, `= 5.125 in to mm`; bare `=` opens interactive qalc.
+# Calculator: `= 2 * 3`, `= 5.125 in to mm`, `= {tomorrow 9am} - now to h`; bare `=` opens interactive qalc.
 # Reads the raw command line from history so * and ? are never globbed and no quotes are needed.
 # Parentheses still need quotes (`= '(3+4)*2'`): bash rejects them before `=` even runs.
 =() {
@@ -232,7 +232,16 @@ define() {
   else
     expr="$*"   # quoted by hand, part of a pipeline/list, or not run straight from the prompt
   fi
-  if [[ -z ${expr// } ]]; then qalc; else qalc -t "$expr"; fi
+  if [[ -z ${expr// } ]]; then qalc; return; fi
+  # Fuzzy dates in braces go through GNU date: `= {tomorrow 9am} - {5pm today} to h`.
+  # A lone {date} just prints it (qalc reads a bare quoted datetime as arithmetic).
+  if [[ $expr =~ ^[[:space:]]*\{([^}]*)\}[[:space:]]*$ ]]; then date -d "${BASH_REMATCH[1]}"; return; fi
+  local d
+  while [[ $expr =~ \{([^}]*)\} ]]; do
+    d=$(date -d "${BASH_REMATCH[1]}" +%Y-%m-%dT%H:%M:%S) || return 1
+    expr=${expr/"${BASH_REMATCH[0]}"/\"$d\"}
+  done
+  qalc -t "$expr"
 }
 
 # fan [0-7|auto|full|disengaged]: set the ThinkPad fan level (thinkpad_acpi fan_control=1).
