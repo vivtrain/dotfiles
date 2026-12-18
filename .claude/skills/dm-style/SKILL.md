@@ -8,7 +8,7 @@ description: Davis Mechatronics house style for anything company-facing Vivek as
 Apply it by default to anything company-facing I ask you to make: PDFs, reports, HTML pages,
 slides, plots and diagrams, UI mockups. Skip it only if I say otherwise.
 
-- Source of truth: `~/Documents/davis-mech_brand-guidelines.pdf`. It has 3 pages: logo formats, logo rules, color.
+- Source of truth: `~/Documents/dm/davis-mech_brand-guidelines.pdf`. It has 3 pages: logo formats, logo rules, color.
 - Logo and asset files, in `~/Pictures/`, all transparent-background PNGs unless noted:
   - `davis-mech_full-logo_on-light.png` (1139×366): standard logo for white or light backgrounds. Blue wordmark, beige circuit.
   - `davis-mech_full-logo_on-dark.png` (1139×366): reversed logo. White "DAVIS" and gear, so it is invisible on white.
@@ -44,10 +44,10 @@ slides, plots and diagrams, UI mockups. Skip it only if I say otherwise.
     - Scatter, bubble and small multiples: slots 1–3 only; more series fold into "Other" or facets.
     - Highlight one series: Blue 1 against Beige in light mode, Cream against Warm grey in dark mode,
       with value labels on every mark, since the muted fill is under 3:1.
-    - Sample report showing it all: `~/Documents/reports/20261208_palette-sample_{light,dark}.pdf`.
+    - Sample report showing it all: `~/Documents/dm/reports/20261208_palette-sample_{light,dark}.pdf`.
 - Typography: the guide names no font. The guide itself is set in Inter, so use Inter, falling back to system sans,
   with headings in Blue 1 or Warm grey and body text in Dark grey.
-- Past reports in `~/Documents/reports/` are examples of the house style.
+- Past reports in `~/Documents/dm/reports/` are examples of the house style.
   They were made with headless Chrome HTML→PDF or with pypdf.
 
 ## Page budget measurement (Typst)
