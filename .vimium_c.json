@@ -1,11 +1,11 @@
 {
 	"name": "Vimium C",
-	"@time": "1/7/2026, 10:14:41 PM",
-	"time": 1767852881779,
+	"@time": "12/18/2026, 12:49:46 PM",
+	"time": 1797626986174,
 	"environment": {
-		"extension": "2.12.2",
-		"platform": "win",
-		"chromium": 143
+		"extension": "2.13.1",
+		"platform": "linux",
+		"chromium": 159
 	},
 	"exclusionOnlyFirstMatch": true,
 	"exclusionRules": [
@@ -52,14 +52,39 @@
 		{
 			"passKeys": "",
 			"pattern": ":https://coderpad.io"
+		},
+		{
+			"passKeys": "n p ",
+			"pattern": ":https://calendar.google.com/"
+		},
+		{
+			"passKeys": "",
+			"pattern": ":http://localhost:8080/"
+		},
+		{
+			"passKeys": "",
+			"pattern": ":https://app.roboflow.com/"
+		},
+		{
+			"passKeys": "",
+			"pattern": ":http://localhost:8081"
+		},
+		{
+			"passKeys": "# e j k s x ",
+			"pattern": "^https://outlook\\.(office\\.com|cloud\\.microsoft)/mail/"
 		}
 	],
 	"grabBackFocus": true,
 	"keyMappings": [
-		"#! no-check",
+		"#!no-check",
 		"map ' Marks.activate",
 		"map J nextTab",
 		"map K previousTab",
+		"env outlook host=\"^https://outlook\\\\.(office\\\\.com|cloud\\\\.microsoft)/\"",
+		"map <v-oldown> scrollDown",
+		"map <v-olup> scrollUp",
+		"map <c-j> runKey expect=\"outlook:oldown\"",
+		"map <c-k> runKey expect=\"outlook:olup\"",
 		""
 	],
 	"linkHintCharacters": "fdsajkl;",
