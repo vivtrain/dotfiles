@@ -53,6 +53,7 @@ alias nvs='nvim -S'
 alias omp='oh-my-posh'
 alias open='xdg-open'
 alias cld='claude'
+alias teams='teams-for-linux'
 # markdown viewer
 function md {
     if [[ -z "$1" ]]; then
