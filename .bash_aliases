@@ -54,6 +54,8 @@ alias omp='oh-my-posh'
 alias open='xdg-open'
 alias cld='claude'
 alias teams='teams-for-linux'
+alias outlook='(google-chrome --profile-directory="Profile 2" --app-id=eoficlgicibekocmfdomjbfnjmehnhcd &>/dev/null &)'
+alias powerpoint='(google-chrome --profile-directory="Profile 2" --app-id=jimecdbnpjejallggikbmbppgahfmedd &>/dev/null &)'
 # markdown viewer
 function md {
     if [[ -z "$1" ]]; then
